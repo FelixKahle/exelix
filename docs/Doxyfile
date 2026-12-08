@@ -1,0 +1,106 @@
+# Copyright 2026 Felix Kahle
+#
+# Licensed under either of
+#
+# - Apache License, Version 2.0 (LICENSE-APACHE or http://www.apache.org/licenses/LICENSE-2.0)
+# - MIT license (LICENSE-MIT or https://opensource.org/licenses/MIT)
+#
+# at your option. You may not use this file except in compliance with one of these licenses.
+#
+# Unless required by applicable law or agreed to in writing, software distributed under these licenses is
+# distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the licenses for the specific language governing permissions and limitations under the licenses.
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The reference of the library's interface, built from the repository root: `doxygen docs/Doxyfile`. It reads the
+# headers under `exelix/`, writes HTML under `build/docs`, and fails on any warning: an item without a doc, a
+# parameter that is not described, a command it does not know.
+#
+# The reference shows what `exelix/exelix.h` lends and nothing else. What it leaves out is said here, by one
+# mechanism, exclusion: `EXCLUDE` names every header that is not lent, and `EXCLUDE_SYMBOLS` the few names of the
+# implementation that stand in a lent header. Private members and nested types are left out by `EXTRACT_PRIVATE`. A
+# header that joins the implementation set of `CMakeLists.txt` joins `EXCLUDE` too.
+
+PROJECT_NAME           = exelix
+PROJECT_BRIEF          = "Where work runs, and how workers take turns, for C++23"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = exelix
+FILE_PATTERNS          = *.h
+RECURSIVE              = YES
+# The headers of the implementation set, which the lent headers include for what they use, and the test library,
+# which is used by tests and benchmarks alone and never installed.
+EXCLUDE                = exelix/base/attributes.h \
+                         exelix/base/mutex.h \
+                         exelix/base/printing.h \
+                         exelix/container \
+                         exelix/turns/halt.h \
+                         exelix/turns/seat.h \
+                         exelix/turns/table.h \
+                         exelix/turns/run.h \
+                         exelix/turns/deterministic.h \
+                         exelix/turns/opportunistic.h \
+                         exelix/testing
+STRIP_FROM_PATH        = .
+STRIP_FROM_INC_PATH    = .
+
+# A doc is written in Markdown, its first sentence the brief.
+MARKDOWN_SUPPORT       = YES
+JAVADOC_AUTOBRIEF      = YES
+
+# Only what is documented is shown, and what is not documented is a warning.
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+
+# A class that `EXCLUDE_SYMBOLS` leaves out has no page, and without this its name would still stand in the list of
+# its namespace's classes.
+HIDE_UNDOC_CLASSES     = YES
+
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+QUIET                  = YES
+
+# The standard's own templates are known, so that a specialisation of one written by its qualified name, as
+# `struct std::formatter<exelix::WorkerId>`, is the standard's class and not a class of an unknown scope.
+BUILTIN_STL_SUPPORT    = YES
+
+# Macros are documented where they are defined; the guards of the headers are not items.
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+# A header that uses a macro of another header finds it: includes are followed from the repository root, as the
+# compiler follows them.
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = .
+# The attribute macros that stand inside a declaration are nothing to the documentation: without this a parameter
+# written `ThreadPool& pool EXELIX_LIFETIME_BOUND` is read as one named `EXELIX_LIFETIME_BOUND`.
+PREDEFINED             = EXELIX_LIFETIME_BOUND= \
+                         EXELIX_GUARDED_BY(x)= \
+                         EXELIX_REQUIRES(x)= \
+                         EXELIX_CAPABILITY(x)= \
+                         EXELIX_SCOPED_CAPABILITY= \
+                         EXELIX_ACQUIRE(...)= \
+                         EXELIX_RELEASE(...)= \
+                         EXELIX_EXCLUDES(...)= \
+                         EXELIX_NO_THREAD_SAFETY_ANALYSIS= \
+                         EXELIX_NO_UNIQUE_ADDRESS= \
+                         EXELIX_ALWAYS_INLINE= \
+                         EXELIX_NOINLINE= \
+                         EXELIX_COLD= \
+                         EXELIX_RESTRICT=
+# The guards of the headers, which are no items; and the names of the implementation that stand in a lent header:
+# the type traits the concepts of `column.h` are written with, the concept that keeps a `CachePadded` from being
+# padded again, and the seat of a run, which `turn.h` declares so that it can make a turn.
+EXCLUDE_SYMBOLS        = EXELIX_*_H_* \
+                         LastOf \
+                         ColumnsThenWork \
+                         ColumnsThenReduction \
+                         CopiesOrMoves \
+                         Seat
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO

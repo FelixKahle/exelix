@@ -1,0 +1,73 @@
+# Copyright 2026 Felix Kahle
+#
+# Licensed under either of
+#
+# - Apache License, Version 2.0 (LICENSE-APACHE or http://www.apache.org/licenses/LICENSE-2.0)
+# - MIT license (LICENSE-MIT or https://opensource.org/licenses/MIT)
+#
+# at your option. You may not use this file except in compliance with one of these licenses.
+#
+# Unless required by applicable law or agreed to in writing, software distributed under these licenses is
+# distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the licenses for the specific language governing permissions and limitations under the licenses.
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Builds the reference of the headers with Doxygen and publishes it on the repository's GitHub Pages. It runs only
+# when it is started by hand, from the default branch, once Pages is turned on for the repository with GitHub Actions
+# as its source: the environment `github-pages` takes a deployment from the default branch alone, so a run from a tag
+# would be refused. Whether the reference builds without a warning is the preset `lint`'s to hold, on every change;
+# this workflow publishes what Doxygen makes.
+
+name: Docs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the reference
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Doxygen
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends doxygen
+
+      # The configuration of `docs/Doxyfile`, with a warning reported and not failed on: another version of Doxygen
+      # may warn where the one of the preset `lint` does not, and the pages are published all the same.
+      - name: Build the reference
+        run: |
+          doxygen --version
+          { cat docs/Doxyfile; echo "WARN_AS_ERROR = NO"; } | doxygen -
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/docs/html
+
+  deploy:
+    name: Publish on GitHub Pages
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

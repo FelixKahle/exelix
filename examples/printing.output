@@ -1,0 +1,21 @@
+ThreadCount    8 threads
+ThreadCount    1 thread
+Execution      serial
+Execution      pool of 4 threads
+Partition      10 indices in parts of 3
+WorkerId       worker 3
+BusyTurnBound  20 busy turns
+BusyTurnBound  1 busy turn
+Opening        step
+Opening        exchange
+Schedule       deterministic
+Schedule       opportunistic
+Status         busy
+Status         rouse
+Status         idle
+Status         stop
+End            stopped
+End            exhausted
+End            bound passed
+[  pool of 4 threads  ]
+worker 1 is the reporter

@@ -1,0 +1,42 @@
+# Copyright 2026 Felix Kahle
+#
+# Licensed under either of
+#
+# - Apache License, Version 2.0 (LICENSE-APACHE or http://www.apache.org/licenses/LICENSE-2.0)
+# - MIT license (LICENSE-MIT or https://opensource.org/licenses/MIT)
+#
+# at your option. You may not use this file except in compliance with one of these licenses.
+#
+# Unless required by applicable law or agreed to in writing, software distributed under these licenses is
+# distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the licenses for the specific language governing permissions and limitations under the licenses.
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Build trees of the presets, the fetched dependencies under them, and the generated documentation.
+/build/
+
+# A machine's own presets.
+CMakeUserPresets.json
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local settings and notes of a coding assistant, which are no part of the repository.
+/.claude/
+/CLAUDE.md
+
+# A link to the compile commands of the Clang debug build, for an editor whose clangd reads the repository root.
+/compile_commands.json
+
+/cmake-build-*/
+
+# The index cache of clangd.
+/.cache/

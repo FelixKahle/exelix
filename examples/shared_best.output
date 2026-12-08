@@ -1,0 +1,4 @@
+serial: 7560 has 64 divisors, written down by worker 3
+pool of 2 threads: 7560 has 64 divisors, written down by worker 3
+pool of 4 threads: 7560 has 64 divisors, written down by worker 3
+the walkers kept 2880, 2520, 5040 and 7560

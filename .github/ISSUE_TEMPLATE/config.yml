@@ -1,0 +1,25 @@
+# Copyright 2026 Felix Kahle
+#
+# Licensed under either of
+#
+# - Apache License, Version 2.0 (LICENSE-APACHE or http://www.apache.org/licenses/LICENSE-2.0)
+# - MIT license (LICENSE-MIT or https://opensource.org/licenses/MIT)
+#
+# at your option. You may not use this file except in compliance with one of these licenses.
+#
+# Unless required by applicable law or agreed to in writing, software distributed under these licenses is
+# distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the licenses for the specific language governing permissions and limitations under the licenses.
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# The choices of a new issue: the two forms, and where else to go.
+
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/FelixKahle/exelix/security/advisories/new
+    about: Report a vulnerability privately, not in a public issue.
+  - name: Documentation
+    url: https://github.com/FelixKahle/exelix/blob/main/docs/README.md
+    about: The tutorial, the guides by task, the reference and the explanation of the design.

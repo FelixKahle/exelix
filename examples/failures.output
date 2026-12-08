@@ -1,0 +1,5 @@
+line 7, "twelve": not a number
+line 11, "99999999999999999999": too large
+the numbers sum to 55, and 2 lines cannot be read
+a line that cannot be read: yes
+no lines: the sum is 0, and 0 lines cannot be read

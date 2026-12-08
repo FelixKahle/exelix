@@ -1,0 +1,224 @@
+# Copyright 2026 Felix Kahle
+#
+# Licensed under either of
+#
+# - Apache License, Version 2.0 (LICENSE-APACHE or http://www.apache.org/licenses/LICENSE-2.0)
+# - MIT license (LICENSE-MIT or https://opensource.org/licenses/MIT)
+#
+# at your option. You may not use this file except in compliance with one of these licenses.
+#
+# Unless required by applicable law or agreed to in writing, software distributed under these licenses is
+# distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the licenses for the specific language governing permissions and limitations under the licenses.
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Configures, builds and tests exelix through the presets of `CMakePresets.json` on Linux, macOS and Windows, and runs
+# the preset `lint`. Where a runner names a compiler otherwise than the presets do, the configure step names it.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unix:
+    name: ${{ matrix.system }} · ${{ matrix.preset }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 26.04 has GCC 16 in its archive and Clang 22 on the image; Clang builds against GCC 16's library.
+          - { system: Linux, os: ubuntu-26.04, preset: gcc-debug, compilers: "" }
+          - { system: Linux, os: ubuntu-26.04, preset: gcc-release, compilers: "" }
+          - { system: Linux, os: ubuntu-26.04, preset: clang-debug,
+              compilers: "-DCMAKE_CXX_COMPILER=clang++-22 -DCMAKE_C_COMPILER=clang-22" }
+          - { system: Linux, os: ubuntu-26.04, preset: clang-release,
+              compilers: "-DCMAKE_CXX_COMPILER=clang++-22 -DCMAKE_C_COMPILER=clang-22" }
+          # Apple Clang of the image's Xcode, and Homebrew's GCC 16.
+          - { system: macOS, os: macos-26, preset: clang-debug, compilers: "" }
+          - { system: macOS, os: macos-26, preset: clang-release, compilers: "" }
+          # Clang with assertions under ThreadSanitizer, Abseil included: where a data race is found. On macOS, since
+          # Clang's ThreadSanitizer runtime on Linux defines the global `operator new` itself, in a form no program can
+          # replace, and the tests that count allocations replace it: the preset does not link there.
+          - { system: macOS, os: macos-26, preset: clang-thread, compilers: "" }
+          - { system: macOS, os: macos-26, preset: gcc-debug, compilers: "" }
+          - { system: macOS, os: macos-26, preset: gcc-release, compilers: "" }
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Ninja, which every preset generates for, is installed rather than taken from what the image happens to hold.
+      - name: Install Ninja and GCC 16
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ninja-build g++-16
+
+      - name: Install Ninja
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Install GCC 16
+        if: runner.os == 'macOS' && startsWith(matrix.preset, 'gcc')
+        run: brew install gcc
+
+      - name: Show the tools
+        run: |
+          cmake --version
+          ninja --version
+
+      # The configure fetches the dependencies from GitHub's releases, which now and then answer an error; a failed
+      # configure is tried twice more, as apt tries a failed download of a package.
+      - name: Configure
+        run: |
+          for attempt in 1 2 3; do
+            cmake --preset ${{ matrix.preset }} ${{ matrix.compilers }} && exit 0
+            sleep 30
+          done
+          exit 1
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} -- -k 0
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  windows:
+    name: Windows · ${{ matrix.preset }}
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # clang-cl, for Microsoft's ABI and against Microsoft's standard library, in the environment of Visual
+        # Studio's tools. The sanitizers are left out: AddressSanitizer does not take the debug runtime there, so the
+        # debug build keeps its assertions alone. Its iterator debugging is off, for every file of the build: it gives
+        # each container a block of its own on the heap, which the tests that count allocations would count.
+        include:
+          - { preset: clang-debug, options: -DEXELIX_SANITIZE=OFF, cxxflags: -D_ITERATOR_DEBUG_LEVEL=0 }
+          - { preset: clang-release, options: "", cxxflags: "" }
+    env:
+      CXXFLAGS: ${{ matrix.cxxflags }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Visual Studio's own clang-cl, the one its standard library is written for: the LLVM the image puts first on
+      # the path is older than that library accepts.
+      - name: Find clang-cl
+        run: |
+          $clang = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin\clang-cl.exe'
+          "EXELIX_CLANG_CL=$($clang -replace '\\', '/')" >> $env:GITHUB_ENV
+
+      - name: Show the tools
+        run: |
+          & $env:EXELIX_CLANG_CL --version
+          cmake --version
+          ninja --version
+
+      # Tried three times, as on Linux and macOS: GitHub's releases now and then answer an error.
+      - name: Configure
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            cmake --preset ${{ matrix.preset }} "-DCMAKE_CXX_COMPILER=$env:EXELIX_CLANG_CL" `
+              "-DCMAKE_C_COMPILER=$env:EXELIX_CLANG_CL" ${{ matrix.options }}
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 30
+          }
+          exit 1
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} -- -k 0
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  msvc:
+    name: Windows · ${{ matrix.preset }}
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Microsoft's own compiler, `cl`, in the environment of Visual Studio's tools, which the presets name. The
+        # debug preset turns the iterator debugging of Microsoft's standard library off itself.
+        preset: [msvc-debug, msvc-release]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Show the tools
+        run: |
+          cl
+          cmake --version
+          ninja --version
+
+      # Tried three times, as the other jobs are: GitHub's releases now and then answer an error.
+      - name: Configure
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            cmake --preset ${{ matrix.preset }}
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 30
+          }
+          exit 1
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} -- -k 0
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  lint:
+    name: Lint
+    runs-on: macos-26
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # clang-tidy from Homebrew's LLVM, where `cmake/ExelixLint.cmake` looks for it; clang-format and Doxygen for
+      # the checks of `cmake/ExelixChecks.cmake`.
+      - name: Install the tools
+        run: brew install ninja llvm clang-format doxygen
+
+      - name: Show the tools
+        run: |
+          "$(brew --prefix llvm)/bin/clang-tidy" --version
+          ninja --version
+          clang-format --version
+          doxygen --version
+
+      # Configured first, and tried three times, as the other jobs are: GitHub's releases now and then answer an error.
+      - name: Configure
+        run: |
+          for attempt in 1 2 3; do
+            cmake --preset lint && exit 0
+            sleep 30
+          done
+          exit 1
+
+      - name: Build and check
+        run: cmake --workflow --preset lint

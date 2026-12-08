@@ -1,0 +1,423 @@
+{
+  "version": 8,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 30,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "FETCHCONTENT_BASE_DIR": "${sourceDir}/build/dependencies/${presetName}"
+      }
+    },
+    {
+      "name": "clang",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "$env{EXELIX_CLANG}",
+        "CMAKE_C_COMPILER": "$env{EXELIX_CLANG_C}"
+      },
+      "environment": {
+        "EXELIX_CLANG": "clang++",
+        "EXELIX_CLANG_C": "clang"
+      }
+    },
+    {
+      "name": "gcc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "$env{EXELIX_GCC}",
+        "CMAKE_C_COMPILER": "$env{EXELIX_GCC_C}"
+      },
+      "environment": {
+        "EXELIX_GCC": "g++-16",
+        "EXELIX_GCC_C": "gcc-16"
+      }
+    },
+    {
+      "name": "msvc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_C_COMPILER": "cl"
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EXELIX_SANITIZE": "ON",
+        "EXELIX_SANITIZE_THREADS": "OFF"
+      }
+    },
+    {
+      "name": "release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "EXELIX_SANITIZE": "OFF",
+        "EXELIX_SANITIZE_THREADS": "OFF"
+      }
+    },
+    {
+      "name": "clang-debug",
+      "displayName": "Clang, assertions and sanitizers",
+      "inherits": [
+        "base",
+        "clang",
+        "debug"
+      ]
+    },
+    {
+      "name": "clang-release",
+      "displayName": "Clang, as a release build runs",
+      "inherits": [
+        "base",
+        "clang",
+        "release"
+      ]
+    },
+    {
+      "name": "gcc-debug",
+      "displayName": "GCC, assertions and sanitizers",
+      "inherits": [
+        "base",
+        "gcc",
+        "debug"
+      ]
+    },
+    {
+      "name": "gcc-release",
+      "displayName": "GCC, as a release build runs",
+      "inherits": [
+        "base",
+        "gcc",
+        "release"
+      ]
+    },
+    {
+      "name": "msvc-debug",
+      "displayName": "Microsoft's compiler, assertions",
+      "inherits": [
+        "base",
+        "msvc"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EXELIX_SANITIZE": "OFF",
+        "EXELIX_SANITIZE_THREADS": "OFF"
+      },
+      "environment": {
+        "CXXFLAGS": "$penv{CXXFLAGS} -D_ITERATOR_DEBUG_LEVEL=0"
+      }
+    },
+    {
+      "name": "msvc-release",
+      "displayName": "Microsoft's compiler, as a release build runs",
+      "inherits": [
+        "base",
+        "msvc",
+        "release"
+      ]
+    },
+    {
+      "name": "clang-thread",
+      "displayName": "Clang, assertions and ThreadSanitizer",
+      "inherits": [
+        "base",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EXELIX_SANITIZE": "OFF",
+        "EXELIX_SANITIZE_THREADS": "ON"
+      }
+    },
+    {
+      "name": "lint",
+      "displayName": "Clang with clang-tidy on every source, and the checks of the sources as its tests",
+      "inherits": [
+        "base",
+        "clang"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EXELIX_SANITIZE": "OFF",
+        "EXELIX_LINT": "ON",
+        "EXELIX_BUILD_CHECKS": "ON",
+        "EXELIX_SANITIZE_THREADS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "clang-debug",
+      "configurePreset": "clang-debug",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "clang-release",
+      "configurePreset": "clang-release",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "gcc-debug",
+      "configurePreset": "gcc-debug",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "gcc-release",
+      "configurePreset": "gcc-release",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "msvc-debug",
+      "configurePreset": "msvc-debug",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc-release",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "clang-thread",
+      "configurePreset": "clang-thread",
+      "targets": [
+        "all",
+        "all_verify_interface_header_sets"
+      ]
+    },
+    {
+      "name": "lint",
+      "configurePreset": "lint"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-debug",
+      "configurePreset": "clang-debug",
+      "inherits": "base"
+    },
+    {
+      "name": "clang-release",
+      "configurePreset": "clang-release",
+      "inherits": "base"
+    },
+    {
+      "name": "gcc-debug",
+      "configurePreset": "gcc-debug",
+      "inherits": "base"
+    },
+    {
+      "name": "gcc-release",
+      "configurePreset": "gcc-release",
+      "inherits": "base"
+    },
+    {
+      "name": "msvc-debug",
+      "configurePreset": "msvc-debug",
+      "inherits": "base"
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc-release",
+      "inherits": "base"
+    },
+    {
+      "name": "clang-thread",
+      "configurePreset": "clang-thread",
+      "inherits": "base"
+    },
+    {
+      "name": "lint",
+      "configurePreset": "lint",
+      "inherits": "base",
+      "filter": {
+        "include": {
+          "label": "exelix_check"
+        }
+      }
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "clang-debug",
+      "displayName": "Clang, assertions and sanitizers",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "clang-debug"
+        },
+        {
+          "type": "build",
+          "name": "clang-debug"
+        },
+        {
+          "type": "test",
+          "name": "clang-debug"
+        }
+      ]
+    },
+    {
+      "name": "clang-release",
+      "displayName": "Clang, as a release build runs",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "clang-release"
+        },
+        {
+          "type": "build",
+          "name": "clang-release"
+        },
+        {
+          "type": "test",
+          "name": "clang-release"
+        }
+      ]
+    },
+    {
+      "name": "gcc-debug",
+      "displayName": "GCC, assertions and sanitizers",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "gcc-debug"
+        },
+        {
+          "type": "build",
+          "name": "gcc-debug"
+        },
+        {
+          "type": "test",
+          "name": "gcc-debug"
+        }
+      ]
+    },
+    {
+      "name": "gcc-release",
+      "displayName": "GCC, as a release build runs",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "gcc-release"
+        },
+        {
+          "type": "build",
+          "name": "gcc-release"
+        },
+        {
+          "type": "test",
+          "name": "gcc-release"
+        }
+      ]
+    },
+    {
+      "name": "msvc-debug",
+      "displayName": "Microsoft's compiler, assertions",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "msvc-debug"
+        },
+        {
+          "type": "build",
+          "name": "msvc-debug"
+        },
+        {
+          "type": "test",
+          "name": "msvc-debug"
+        }
+      ]
+    },
+    {
+      "name": "msvc-release",
+      "displayName": "Microsoft's compiler, as a release build runs",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "msvc-release"
+        },
+        {
+          "type": "build",
+          "name": "msvc-release"
+        },
+        {
+          "type": "test",
+          "name": "msvc-release"
+        }
+      ]
+    },
+    {
+      "name": "clang-thread",
+      "displayName": "Clang, assertions and ThreadSanitizer",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "clang-thread"
+        },
+        {
+          "type": "build",
+          "name": "clang-thread"
+        },
+        {
+          "type": "test",
+          "name": "clang-thread"
+        }
+      ]
+    },
+    {
+      "name": "lint",
+      "displayName": "Clang with clang-tidy on every source, and the checks of the sources as its tests",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "lint"
+        },
+        {
+          "type": "build",
+          "name": "lint"
+        },
+        {
+          "type": "test",
+          "name": "lint"
+        }
+      ]
+    }
+  ]
+}

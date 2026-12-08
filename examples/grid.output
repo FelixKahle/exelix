@@ -1,0 +1,2 @@
+50 rows of 40 cells: the first row sums to 820, the last to 41000, the grid to 1045500
+a row's sum takes 8 bytes, and padded, 1 distance of its own
